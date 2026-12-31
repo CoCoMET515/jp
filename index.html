@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>히라가나 마스터 - 일본어 문자 학습</title>
+    <title>일본어 마스터 - 히라가나 · 한자 학습</title>
     <link rel="icon" type="image/svg+xml" href="icon.svg?v=3">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
@@ -53,6 +53,11 @@
         .rotate-y-180 {
             transform: rotateY(180deg);
         }
+        /* 히라가나 / 한자 모드별로만 보이는 요소 */
+        body[data-script="kanji"] .hira-only,
+        body[data-script="hira"] .kanji-only {
+            display: none !important;
+        }
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -62,17 +67,17 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans selection:bg-indigoJp/20">
+<body data-script="hira" class="min-h-screen flex flex-col font-sans selection:bg-indigoJp/20">
 
     <!-- 상단 헤더 -->
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-stone-200/80">
         <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-indigoJp text-white flex items-center justify-center font-jp font-bold text-lg shadow-sm">
+                <div id="app-logo" class="w-9 h-9 rounded-xl bg-indigoJp text-white flex items-center justify-center font-jp font-bold text-lg shadow-sm">
                     あ
                 </div>
                 <div>
-                    <h1 class="text-base sm:text-lg font-extrabold text-sumi tracking-tight leading-none">히라가나 마스터</h1>
+                    <h1 id="app-title" class="text-base sm:text-lg font-extrabold text-sumi tracking-tight leading-none">히라가나 마스터</h1>
                     <p class="text-[11px] text-muted mt-0.5">컬러 획순 · 발음 · 퀴즈 · 쓰기</p>
                 </div>
             </div>
@@ -84,6 +89,14 @@
                 <div class="w-14 sm:w-20 h-2 bg-stone-200 rounded-full overflow-hidden">
                     <div id="header-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
                 </div>
+            </div>
+        </div>
+
+        <!-- 히라가나 / 한자 전환 -->
+        <div class="max-w-4xl mx-auto px-3 pb-2">
+            <div class="grid grid-cols-2 gap-1.5">
+                <button id="script-hira" onclick="switchScript('hira')" class="py-2 rounded-xl text-sm font-bold border transition-all"><span class="font-jp">あ</span> 히라가나</button>
+                <button id="script-kanji" onclick="switchScript('kanji')" class="py-2 rounded-xl text-sm font-bold border transition-all"><span class="font-jp">漢</span> 한자</button>
             </div>
         </div>
 
@@ -115,7 +128,8 @@
         <section id="mode-chart" class="space-y-4">
             <!-- 카테고리 탭 및 획순 색상 안내 -->
             <div class="bg-white p-3 sm:p-4 rounded-2xl border border-stone-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-1.5 bg-washi p-1 rounded-xl border border-stone-200/60">
+                <div id="kanji-cat-tabs" class="kanji-only flex flex-wrap gap-1.5"></div>
+                <div class="hira-only flex items-center gap-1.5 bg-washi p-1 rounded-xl border border-stone-200/60">
                     <button id="cat-seion" onclick="setChartCategory('seion')" class="cat-btn flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-indigoJp text-white shadow-sm transition-all">
                         청음 (46)
                     </button>
@@ -133,11 +147,14 @@
                     <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-600 border border-sky-200">2획</span>
                     <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200">3획</span>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">4획</span>
+                    <span class="kanji-only px-2 py-0.5 rounded-full bg-violet-50 text-violet-600 border border-violet-200">5획</span>
+                    <span class="kanji-only text-muted font-medium">이후 반복</span>
                 </div>
             </div>
 
             <!-- 문자표 그리드 컨테이너 -->
             <div id="chart-grid-container" class="bg-white p-3 sm:p-5 rounded-3xl border border-stone-200/80 shadow-sm"></div>
+            <p class="kanji-only text-center text-[11px] text-muted">한자 획순 데이터: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener" class="underline">KanjiVG</a> (CC BY-SA 3.0)</p>
         </section>
 
         <!-- ==============================================================
@@ -198,7 +215,7 @@
                                 <span class="text-stone-300 text-2xl">|</span>
                                 <span id="fc-back-romaji" class="text-3xl font-extrabold text-indigoJp">a</span>
                             </div>
-                            <p id="fc-back-guide" class="text-xs text-muted bg-white px-3 py-1.5 rounded-xl border border-stone-200/80"></p>
+                            <p id="fc-back-guide" class="whitespace-pre-line leading-relaxed text-xs text-muted bg-white px-3 py-1.5 rounded-xl border border-stone-200/80"></p>
                         </div>
 
                         <div class="w-full bg-white p-3.5 rounded-2xl border border-stone-200/80 text-center">
@@ -234,14 +251,28 @@
             <!-- 퀴즈 설정 화면 -->
             <div id="quiz-setup-panel" class="bg-white p-5 sm:p-6 rounded-3xl border border-stone-200/80 shadow-sm space-y-5">
                 <div>
-                    <h2 class="text-lg font-extrabold text-sumi">히라가나 실력 테스트</h2>
+                    <h2 id="quiz-title" class="text-lg font-extrabold text-sumi">히라가나 실력 테스트</h2>
                     <p class="text-xs text-muted mt-0.5">원하는 출제 방식과 학습 범위를 선택하세요.</p>
                 </div>
 
                 <!-- 퀴즈 유형 선택 -->
                 <div class="space-y-2">
                     <label class="text-xs font-bold text-muted block">1. 문제 유형</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="kanji-only grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button onclick="selectQuizType('kanji_to_mean')" id="qtype-kanji_to_mean" class="qtype-btn p-3 rounded-2xl border-2 border-indigoJp bg-indigoJp/5 text-left transition-all">
+                            <div class="text-sm font-bold text-sumi">한자 → 뜻</div>
+                            <div class="text-[11px] text-muted mt-0.5">山 → 메 산 객관식</div>
+                        </button>
+                        <button onclick="selectQuizType('mean_to_kanji')" id="qtype-mean_to_kanji" class="qtype-btn p-3 rounded-2xl border border-stone-200 bg-white text-left transition-all">
+                            <div class="text-sm font-bold text-sumi">뜻 → 한자</div>
+                            <div class="text-[11px] text-muted mt-0.5">메 산 → 山 객관식</div>
+                        </button>
+                        <button onclick="selectQuizType('word_to_read')" id="qtype-word_to_read" class="qtype-btn p-3 rounded-2xl border border-stone-200 bg-white text-left transition-all">
+                            <div class="text-sm font-bold text-sumi">단어 읽기</div>
+                            <div class="text-[11px] text-muted mt-0.5">日本 → にほん 객관식</div>
+                        </button>
+                    </div>
+                    <div class="hira-only grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <button onclick="selectQuizType('hira_to_pron')" id="qtype-hira_to_pron" class="qtype-btn p-3 rounded-2xl border-2 border-indigoJp bg-indigoJp/5 text-left transition-all">
                             <div class="text-sm font-bold text-indigoJp">문자 → 발음</div>
                             <div class="text-[11px] text-muted mt-0.5">あ → 아 (a) 객관식</div>
@@ -260,7 +291,7 @@
                 <!-- 출제 범위 (행 선택) -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
-                        <label class="text-xs font-bold text-muted">2. 출제 범위 (행 선택)</label>
+                        <label class="text-xs font-bold text-muted">2. 출제 범위 선택</label>
                         <div class="flex gap-2">
                             <button onclick="toggleAllQuizRows(true)" class="text-[11px] font-bold text-indigoJp hover:underline">전체 선택</button>
                             <span class="text-stone-300">|</span>
@@ -393,6 +424,8 @@
                         <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-600 border border-sky-200">2획</span>
                         <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200">3획</span>
                         <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">4획</span>
+                        <span class="kanji-only px-2 py-0.5 rounded-full bg-violet-50 text-violet-600 border border-violet-200">5획</span>
+                        <span class="kanji-only text-muted font-medium">이후 반복</span>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-center gap-2">
@@ -436,6 +469,8 @@
                     <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-600 border border-sky-200">2획</span>
                     <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200">3획</span>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">4획</span>
+                    <span class="kanji-only px-2 py-0.5 rounded-full bg-violet-50 text-violet-600 border border-violet-200">5획</span>
+                    <span class="kanji-only text-muted font-medium">이후 반복</span>
                 </div>
                 <button onclick="speakModalChar(this)" class="mt-3 px-4 py-2 rounded-full bg-indigoJp hover:bg-indigoLight text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
                     <span>🔊</span>
@@ -446,8 +481,8 @@
             <!-- 획순 텍스트 및 기초 단어 -->
             <div class="space-y-2.5 text-sm">
                 <div class="p-3 rounded-2xl bg-washi border border-stone-200/70">
-                    <p class="text-[11px] font-bold text-muted">획순 안내</p>
-                    <p id="modal-stroke-guide" class="text-xs font-semibold text-sumi mt-0.5">총 3획</p>
+                    <p class="hira-only text-[11px] font-bold text-muted">획순 안내</p>
+                    <p id="modal-stroke-guide" class="whitespace-pre-line leading-relaxed text-xs font-semibold text-sumi mt-0.5">총 3획</p>
                 </div>
                 <div class="p-3 rounded-2xl bg-washi border border-stone-200/70 flex items-center justify-between">
                     <div>
@@ -476,6 +511,7 @@
     <!-- 중립 알림 토스트 (빨간 에러 팝업 미사용) -->
     <div id="toast-notification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 pointer-events-none bg-sumi text-white opacity-0 translate-y-4"></div>
 
+    <script src="kanji-data.js?v=1"></script>
     <script>
         // =========================================================================
         // 1. 획순 색상 팔레트 및 청음 46자 벡터 획순 좌표 데이터
@@ -693,9 +729,13 @@
             return el;
         }
 
-        function createBadgeNode(x, y, label, color, opacity = 1) {
+        function getStrokes(charStr) {
+            return STROKE_SVG_MAP[charStr] || KANJI_STROKES[charStr];
+        }
+
+        function createBadgeNode(x, y, label, color, opacity = 1, scale = 1) {
             const g = createSvgEl('g', {
-                transform: `translate(${x}, ${y})`,
+                transform: `translate(${x}, ${y}) scale(${scale})`,
                 opacity: opacity
             });
             const circle = createSvgEl('circle', {
@@ -726,13 +766,14 @@
             if (!container) return;
             container.innerHTML = '';
 
+            const isKanji = !!KANJI_STROKES[charStr];
             const svg = createSvgEl('svg', {
-                viewBox: '0 0 100 100',
+                viewBox: isKanji ? '0 0 109 109' : '0 0 100 100',
                 class: `${sizeClass} select-none pointer-events-none`
             });
 
             const baseOpacity = isWatermark ? 0.72 : 0.96;
-            const strokes = STROKE_SVG_MAP[charStr];
+            const strokes = getStrokes(charStr);
 
             if (strokes) {
                 const pathLayer = createSvgEl('g');
@@ -750,7 +791,7 @@
                         d: st.d,
                         fill: 'none',
                         stroke: color,
-                        'stroke-width': 6.4,
+                        'stroke-width': isKanji ? 4 : 6.4,
                         'stroke-linecap': 'round',
                         'stroke-linejoin': 'round',
                         opacity: strokeOpacity
@@ -758,7 +799,7 @@
                     pathLayer.appendChild(path);
 
                     const arrowGroup = createSvgEl('g', {
-                        transform: `translate(${ax}, ${ay}) rotate(${angle})`,
+                        transform: `translate(${ax}, ${ay}) rotate(${angle}) scale(${isKanji ? 0.75 : 1})`,
                         opacity: strokeOpacity
                     });
                     const poly = createSvgEl('polygon', {
@@ -768,7 +809,7 @@
                     arrowGroup.appendChild(poly);
                     pathLayer.appendChild(arrowGroup);
 
-                    badgeLayer.appendChild(createBadgeNode(sx, sy, String(num), color, isVisible ? 1 : 0.35));
+                    badgeLayer.appendChild(createBadgeNode(sx, sy, String(num), color, isVisible ? 1 : 0.35, isKanji ? 0.56 : 1));
                 });
 
                 svg.appendChild(pathLayer);
@@ -975,7 +1016,9 @@
         // 4. 전역 애플리케이션 상태 관리
         // =========================================================================
         const state = {
+            script: 'hira', // 'hira'(히라가나) | 'kanji'(한자)
             mode: 'chart',
+            kanjiCategory: KANJI_DATA[0].row,
             chartCategory: 'seion',
             memorizedChars: new Set(),
             wrongChars: new Set(),
@@ -994,12 +1037,104 @@
             quizScore: 0,
             quizAnswered: false,
 
+            // 한자 퀴즈 설정 (히라가나 설정과 따로 유지)
+            kanjiQuizType: 'kanji_to_mean',
+            selectedKanjiRows: new Set([KANJI_DATA[0].row, KANJI_DATA[14].row]),
+
             // 쓰기 연습 상태
             writingIndex: 0,
             isDrawing: false,
             lastX: 0,
             lastY: 0
         };
+
+        // -------------------------------------------------------------------------
+        // 히라가나 / 한자 공통 도우미
+        // -------------------------------------------------------------------------
+        const isKanjiMode = () => state.script === 'kanji';
+        const curData = () => isKanjiMode() ? KANJI_DATA : HIRAGANA_DATA;
+        const curQuizRows = () => isKanjiMode() ? state.selectedKanjiRows : state.selectedQuizRows;
+        const curQuizType = () => isKanjiMode() ? state.kanjiQuizType : state.quizType;
+        const curWrong = () => curData().filter(d => state.wrongChars.has(d.char));
+
+        const CAT_NAMES = { seion: '청음', dakuon: '탁음·반탁음', yoon: '요음', kanji: '한자' };
+        const badgeText = (item) => `${CAT_NAMES[item.cat]} · ${item.row}`;
+        const charSound = (item) => item.say || item.char;          // 한자는 대표 발음으로 읽기
+        const wordSound = (item) => item.wordKana || item.wordJp;
+        const pronText = (item) => item.say || item.romaji;
+        const wordText = (item) => item.wordKana && item.wordKana !== item.wordJp
+            ? `${item.wordJp} (${item.wordKana})` : item.wordJp;
+        const labelText = (item) => item.cat === 'kanji' ? item.hangul : `${item.hangul} (${item.romaji})`;
+        const readingText = (list) => list.map(([kana, ko]) => `${kana} ${ko}`).join(' · ');
+
+        function guideText(item) {
+            if (item.cat !== 'kanji') return `총 ${item.strokes}획 · ${item.guide}`;
+            const lines = [`음독  ${readingText(item.on)}`];
+            if (item.kun.length) lines.push(`훈독  ${readingText(item.kun)}`);
+            lines.push(`총 ${item.strokes}획${item.trad ? ` · 한국 자형 ${item.trad}` : ''}`);
+            return lines.join('\n');
+        }
+
+        // 암기·오답 기록을 이 기기에 저장
+        const STORE_KEY = 'jp-progress';
+        function loadProgress() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+                state.memorizedChars = new Set(saved.memorized || []);
+                state.wrongChars = new Set(saved.wrong || []);
+                if (saved.script === 'kanji') state.script = 'kanji';
+            } catch (e) {}
+        }
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORE_KEY, JSON.stringify({
+                    memorized: [...state.memorizedChars],
+                    wrong: [...state.wrongChars],
+                    script: state.script
+                }));
+            } catch (e) {}
+        }
+
+        const FC_FILTERS = {
+            hira: [['all', '전체 문자 (104자)'], ['seion', '청음만 (46자)'], ['dakuon', '탁음·반탁음만 (25자)'], ['yoon', '요음만 (33자)'], ['unmemorized', '미암기 문자만']],
+            kanji: [['all', `전체 한자 (${KANJI_DATA.length}자)`], ...kanjiRows().map(r => [r, `${r} (${KANJI_DATA.filter(d => d.row === r).length}자)`]), ['unmemorized', '미암기 한자만']]
+        };
+
+        function kanjiRows() {
+            return [...new Set(KANJI_DATA.map(d => d.row))];
+        }
+
+        // 화면 전체를 현재 문자 종류에 맞추기
+        function applyScript() {
+            const kanji = isKanjiMode();
+            document.body.dataset.script = state.script;
+            document.getElementById('app-logo').textContent = kanji ? '漢' : 'あ';
+            document.getElementById('app-title').textContent = kanji ? '한자 마스터' : '히라가나 마스터';
+            document.getElementById('quiz-title').textContent = kanji ? '한자 실력 테스트' : '히라가나 실력 테스트';
+            document.getElementById('nav-chart').textContent = kanji ? '📖 한자표' : '📖 문자표';
+            ['hira', 'kanji'].forEach(k => {
+                document.getElementById(`script-${k}`).className = 'py-2 rounded-xl text-sm font-bold border transition-all ' +
+                    (k === state.script ? 'bg-indigoJp text-white border-indigoJp shadow-sm' : 'bg-white text-muted border-stone-200 hover:text-sumi');
+            });
+
+            const filter = document.getElementById('fc-filter-select');
+            filter.innerHTML = '';
+            FC_FILTERS[state.script].forEach(([value, label]) => filter.appendChild(new Option(label, value)));
+
+            state.writingIndex = 0;
+            fillWritingSelect();
+            quitQuiz();
+            selectQuizType(curQuizType());
+            initQuizSetup();
+            switchMode(state.mode);
+        }
+
+        function switchScript(script) {
+            if (state.script === script) return;
+            state.script = script;
+            saveProgress();
+            applyScript();
+        }
 
         // =========================================================================
         // 5. 조용하고 우아한 오디오 재생 (빨간 에러 팝업 완전 제거)
@@ -1089,17 +1224,19 @@
         // 6. 진행률 및 내비게이션 전환
         // =========================================================================
         function updateGlobalProgress() {
-            const total = HIRAGANA_DATA.length;
-            const count = state.memorizedChars.size;
+            const total = curData().length;
+            const count = curData().filter(d => state.memorizedChars.has(d.char)).length;
             const pct = Math.round((count / total) * 100);
             document.getElementById('header-progress-text').textContent = `${count} / ${total}`;
             document.getElementById('header-progress-bar').style.width = `${pct}%`;
+            saveProgress();
 
             const wrongBtn = document.getElementById('btn-wrong-note-quiz');
             const wrongCountEl = document.getElementById('wrong-note-count');
             if (wrongBtn && wrongCountEl) {
-                wrongCountEl.textContent = state.wrongChars.size;
-                if (state.wrongChars.size > 0) {
+                const wrongCount = curWrong().length;
+                wrongCountEl.textContent = wrongCount;
+                if (wrongCount > 0) {
                     wrongBtn.classList.remove('hidden');
                 } else {
                     wrongBtn.classList.add('hidden');
@@ -1147,9 +1284,56 @@
             renderChart();
         }
 
+        function renderKanjiChart(container) {
+            const tabs = document.getElementById('kanji-cat-tabs');
+            tabs.innerHTML = '';
+            kanjiRows().forEach(row => {
+                const btn = document.createElement('button');
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm transition-all ' +
+                    (row === state.kanjiCategory ? 'font-bold bg-indigoJp text-white shadow-sm' : 'font-semibold text-muted bg-washi border border-stone-200/60 hover:text-sumi');
+                btn.textContent = row;
+                btn.onclick = () => {
+                    state.kanjiCategory = row;
+                    renderChart();
+                };
+                tabs.appendChild(btn);
+            });
+
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-3';
+            KANJI_DATA.filter(d => d.row === state.kanjiCategory).forEach(item => {
+                const isMem = state.memorizedChars.has(item.char);
+                const btn = document.createElement('button');
+                btn.className = `relative group flex flex-col items-center justify-center py-3 px-1 rounded-2xl border ${isMem ? 'border-emerald-400 bg-emerald-50/40' : 'border-stone-200/90 bg-washi/60 hover:bg-washiDark'} transition-all active:scale-95`;
+                btn.onclick = () => openCharModal(item.char);
+                [
+                    ['font-jp text-4xl font-bold text-sumi group-hover:text-indigoJp transition-colors', item.char],
+                    ['text-xs sm:text-sm font-bold text-vermilion mt-1 whitespace-nowrap', item.hangul],
+                    ['font-jp text-[11px] text-muted font-semibold whitespace-nowrap', item.say]
+                ].forEach(([cls, text]) => {
+                    const span = document.createElement('span');
+                    span.className = cls;
+                    span.lang = cls.startsWith('font-jp') ? 'ja' : 'ko';
+                    span.textContent = text;
+                    btn.appendChild(span);
+                });
+                if (isMem) {
+                    const dot = document.createElement('span');
+                    dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500';
+                    btn.appendChild(dot);
+                }
+                grid.appendChild(btn);
+            });
+            container.appendChild(grid);
+        }
+
         function renderChart() {
             const container = document.getElementById('chart-grid-container');
             container.innerHTML = '';
+            if (isKanjiMode()) {
+                renderKanjiChart(container);
+                return;
+            }
 
             const items = HIRAGANA_DATA.filter(d => d.cat === state.chartCategory);
             const rowsMap = new Map();
@@ -1260,22 +1444,21 @@
 
         // 문자 상세 모달 제어
         function openCharModal(charStr) {
-            const item = HIRAGANA_DATA.find(d => d.char === charStr);
+            const item = curData().find(d => d.char === charStr);
             if (!item) return;
             state.selectedModalItem = item;
 
-            speakJapanese(item.char);
+            speakJapanese(charSound(item));
 
-            const catNames = { seion: '청음', dakuon: '탁음·반탁음', yoon: '요음' };
-            document.getElementById('modal-category-badge').textContent = `${catNames[item.cat]} · ${item.row}`;
+            document.getElementById('modal-category-badge').textContent = badgeText(item);
 
             const svgBox = document.getElementById('modal-stroke-svg-box');
             renderStrokeOrderSVG(svgBox, item.char, 'w-36 h-36', false, null);
 
             document.getElementById('modal-hangul').textContent = item.hangul;
-            document.getElementById('modal-romaji').textContent = item.romaji;
-            document.getElementById('modal-stroke-guide').textContent = `총 ${item.strokes}획: ${item.guide}`;
-            document.getElementById('modal-word-jp').textContent = item.wordJp;
+            document.getElementById('modal-romaji').textContent = pronText(item);
+            document.getElementById('modal-stroke-guide').textContent = guideText(item);
+            document.getElementById('modal-word-jp').textContent = wordText(item);
             document.getElementById('modal-word-meaning').textContent = item.wordMean;
 
             updateModalMemorizeBtn();
@@ -1287,11 +1470,11 @@
         }
 
         function speakModalChar(btn) {
-            if (state.selectedModalItem) speakJapanese(state.selectedModalItem.char, btn);
+            if (state.selectedModalItem) speakJapanese(charSound(state.selectedModalItem), btn);
         }
 
         function speakModalWord(btn) {
-            if (state.selectedModalItem) speakJapanese(state.selectedModalItem.wordJp, btn);
+            if (state.selectedModalItem) speakJapanese(wordSound(state.selectedModalItem), btn);
         }
 
         function updateModalMemorizeBtn() {
@@ -1324,7 +1507,7 @@
 
         function goToWritingFromModal() {
             if (!state.selectedModalItem) return;
-            const idx = HIRAGANA_DATA.findIndex(d => d.char === state.selectedModalItem.char);
+            const idx = curData().findIndex(d => d.char === state.selectedModalItem.char);
             closeCharModal();
             if (idx >= 0) {
                 state.writingIndex = idx;
@@ -1338,12 +1521,12 @@
         function resetFlashcards() {
             const filter = document.getElementById('fc-filter-select').value;
             if (filter === 'all') {
-                state.fcList = [...HIRAGANA_DATA];
+                state.fcList = [...curData()];
             } else if (filter === 'unmemorized') {
-                const unmem = HIRAGANA_DATA.filter(d => !state.memorizedChars.has(d.char));
-                state.fcList = unmem.length > 0 ? unmem : [...HIRAGANA_DATA];
+                const unmem = curData().filter(d => !state.memorizedChars.has(d.char));
+                state.fcList = unmem.length > 0 ? unmem : [...curData()];
             } else {
-                state.fcList = HIRAGANA_DATA.filter(d => d.cat === filter);
+                state.fcList = curData().filter(d => (isKanjiMode() ? d.row : d.cat) === filter);
             }
             state.fcIndex = 0;
             state.fcFlipped = false;
@@ -1360,9 +1543,8 @@
                 cardInner.classList.remove('rotate-y-180');
             }
 
-            const catNames = { seion: '청음', dakuon: '탁음·반탁음', yoon: '요음' };
             document.getElementById('fc-counter').textContent = `${state.fcIndex + 1} / ${state.fcList.length}`;
-            document.getElementById('fc-front-badge').textContent = `${catNames[item.cat]} · ${item.row}`;
+            document.getElementById('fc-front-badge').textContent = badgeText(item);
 
             const frontVisual = document.getElementById('fc-front-visual');
             const showStrokeHint = document.getElementById('fc-stroke-hint-toggle').checked;
@@ -1378,9 +1560,9 @@
 
             document.getElementById('fc-back-char').textContent = item.char;
             document.getElementById('fc-back-hangul').textContent = item.hangul;
-            document.getElementById('fc-back-romaji').textContent = item.romaji;
-            document.getElementById('fc-back-guide').textContent = `총 ${item.strokes}획 · ${item.guide}`;
-            document.getElementById('fc-back-word-jp').textContent = item.wordJp;
+            document.getElementById('fc-back-romaji').textContent = pronText(item);
+            document.getElementById('fc-back-guide').textContent = guideText(item);
+            document.getElementById('fc-back-word-jp').textContent = wordText(item);
             document.getElementById('fc-back-word-mean').textContent = item.wordMean;
         }
 
@@ -1388,7 +1570,7 @@
             state.fcFlipped = !state.fcFlipped;
             renderFlashcard();
             if (state.fcFlipped && state.fcList[state.fcIndex]) {
-                speakJapanese(state.fcList[state.fcIndex].char);
+                speakJapanese(charSound(state.fcList[state.fcIndex]));
             }
         }
 
@@ -1420,12 +1602,12 @@
 
         function speakFlashcardChar(btn) {
             const item = state.fcList[state.fcIndex];
-            if (item) speakJapanese(item.char, btn);
+            if (item) speakJapanese(charSound(item), btn);
         }
 
         function speakFlashcardWord(btn) {
             const item = state.fcList[state.fcIndex];
-            if (item) speakJapanese(item.wordJp, btn);
+            if (item) speakJapanese(wordSound(item), btn);
         }
 
         // =========================================================================
@@ -1434,7 +1616,7 @@
         function initQuizSetup() {
             const box = document.getElementById('quiz-row-checkboxes');
             box.innerHTML = '';
-            const uniqueRows = [...new Set(HIRAGANA_DATA.map(d => d.row))];
+            const uniqueRows = [...new Set(curData().map(d => d.row))];
 
             uniqueRows.forEach(row => {
                 const label = document.createElement('label');
@@ -1443,10 +1625,10 @@
                 const cb = document.createElement('input');
                 cb.type = 'checkbox';
                 cb.className = 'accent-indigoJp rounded';
-                cb.checked = state.selectedQuizRows.has(row);
+                cb.checked = curQuizRows().has(row);
                 cb.onchange = () => {
-                    if (cb.checked) state.selectedQuizRows.add(row);
-                    else state.selectedQuizRows.delete(row);
+                    if (cb.checked) curQuizRows().add(row);
+                    else curQuizRows().delete(row);
                 };
 
                 const txt = document.createElement('span');
@@ -1459,8 +1641,9 @@
         }
 
         function selectQuizType(type) {
-            state.quizType = type;
-            ['hira_to_pron', 'pron_to_hira', 'typing'].forEach(t => {
+            if (isKanjiMode()) state.kanjiQuizType = type;
+            else state.quizType = type;
+            (isKanjiMode() ? ['kanji_to_mean', 'mean_to_kanji', 'word_to_read'] : ['hira_to_pron', 'pron_to_hira', 'typing']).forEach(t => {
                 const btn = document.getElementById(`qtype-${t}`);
                 if (t === type) {
                     btn.className = 'qtype-btn p-3 rounded-2xl border-2 border-indigoJp bg-indigoJp/5 text-left transition-all';
@@ -1471,10 +1654,10 @@
         }
 
         function toggleAllQuizRows(selectAll) {
-            const uniqueRows = [...new Set(HIRAGANA_DATA.map(d => d.row))];
-            state.selectedQuizRows.clear();
+            const uniqueRows = [...new Set(curData().map(d => d.row))];
+            curQuizRows().clear();
             if (selectAll) {
-                uniqueRows.forEach(r => state.selectedQuizRows.add(r));
+                uniqueRows.forEach(r => curQuizRows().add(r));
             }
             initQuizSetup();
         }
@@ -1482,13 +1665,13 @@
         function startQuiz(wrongOnly = false) {
             let pool = [];
             if (wrongOnly) {
-                pool = HIRAGANA_DATA.filter(d => state.wrongChars.has(d.char));
+                pool = curWrong();
             } else {
-                pool = HIRAGANA_DATA.filter(d => state.selectedQuizRows.has(d.row));
+                pool = curData().filter(d => curQuizRows().has(d.row));
             }
 
             if (pool.length === 0) {
-                showToast('최소 1개 이상의 행을 선택해주세요.');
+                showToast('출제 범위를 1개 이상 선택해주세요.');
                 return;
             }
 
@@ -1527,7 +1710,8 @@
 
             optionsGrid.innerHTML = '';
 
-            if (state.quizType === 'typing') {
+            const type = curQuizType();
+            if (type === 'typing') {
                 subEl.textContent = '다음 히라가나의 로마자 발음을 입력하세요';
                 mainEl.className = 'font-jp text-7xl font-bold text-sumi';
                 mainEl.textContent = q.char;
@@ -1544,28 +1728,40 @@
             typingForm.classList.add('hidden');
             optionsGrid.classList.remove('hidden');
 
-            if (state.quizType === 'hira_to_pron') {
-                subEl.textContent = '다음 히라가나의 발음은?';
+            const askWord = type === 'word_to_read';
+            const askChar = type === 'hira_to_pron' || type === 'kanji_to_mean';
+            if (askWord) {
+                subEl.textContent = '다음 단어를 어떻게 읽을까요?';
+                mainEl.className = 'font-jp text-5xl sm:text-6xl font-bold text-sumi py-2';
+                mainEl.textContent = q.wordJp;
+            } else if (askChar) {
+                subEl.textContent = isKanjiMode() ? '다음 한자의 뜻과 음은?' : '다음 히라가나의 발음은?';
                 mainEl.className = 'font-jp text-7xl font-bold text-sumi';
                 mainEl.textContent = q.char;
             } else {
-                subEl.textContent = '다음 발음에 해당하는 히라가나는?';
+                subEl.textContent = isKanjiMode() ? '다음 뜻에 해당하는 한자는?' : '다음 발음에 해당하는 히라가나는?';
                 mainEl.className = 'text-4xl sm:text-5xl font-extrabold text-indigoJp py-3';
-                mainEl.textContent = `${q.hangul} (${q.romaji})`;
+                mainEl.textContent = labelText(q);
             }
 
-            const distractors = HIRAGANA_DATA
-                .filter(d => d.char !== q.char && d.romaji !== q.romaji)
+            // 단어 읽기는 끝 글자가 같은 보기를 우선 골라 찍기 어렵게
+            const sameTail = d => askWord && d.wordKana.slice(-1) === q.wordKana.slice(-1) ? 1 : 0;
+            const distractors = curData()
+                .filter(d => d.char !== q.char && (isKanjiMode() || d.romaji !== q.romaji))
                 .sort(() => Math.random() - 0.5)
+                .sort((a, b) => sameTail(b) - sameTail(a))
                 .slice(0, 3);
             const choices = [q, ...distractors].sort(() => Math.random() - 0.5);
 
             choices.forEach(choice => {
                 const btn = document.createElement('button');
                 btn.className = 'py-4 px-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-indigoJp/50 font-bold transition-all active:scale-98';
-                if (state.quizType === 'hira_to_pron') {
+                if (askWord) {
+                    btn.classList.add('font-jp', 'text-lg', 'sm:text-xl', 'text-sumi');
+                    btn.textContent = choice.wordKana;
+                } else if (askChar) {
                     btn.classList.add('text-base', 'sm:text-lg', 'text-sumi');
-                    btn.textContent = `${choice.hangul} (${choice.romaji})`;
+                    btn.textContent = labelText(choice);
                 } else {
                     btn.classList.add('font-jp', 'text-3xl', 'text-sumi');
                     btn.textContent = choice.char;
@@ -1608,7 +1804,10 @@
         }
 
         function processQuizResult(isCorrect, q) {
-            speakJapanese(q.char);
+            const askedWord = curQuizType() === 'word_to_read';
+            speakJapanese(askedWord ? wordSound(q) : charSound(q));
+            const answer = askedWord ? `${q.wordJp} = ${q.wordKana} · ${q.wordMean}`
+                : `${q.char} = ${labelText(q)}${q.say ? ` · ${q.say}` : ''}`;
 
             const feedbackBox = document.getElementById('quiz-feedback-box');
             const feedbackText = document.getElementById('quiz-feedback-text');
@@ -1619,12 +1818,12 @@
                 state.wrongChars.delete(q.char);
                 feedbackBox.className = 'p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-center space-y-3';
                 feedbackText.className = 'text-sm font-bold text-emerald-700';
-                feedbackText.textContent = `⭕ 정답입니다! ${q.char} = ${q.hangul} (${q.romaji})`;
+                feedbackText.textContent = `⭕ 정답입니다! ${answer}`;
             } else {
                 state.wrongChars.add(q.char);
                 feedbackBox.className = 'p-4 rounded-2xl border border-amber-200 bg-amber-50 text-center space-y-3';
                 feedbackText.className = 'text-sm font-bold text-amber-800';
-                feedbackText.textContent = `💡 정답은 '${q.char} - ${q.hangul} (${q.romaji})' 입니다.`;
+                feedbackText.textContent = `💡 정답: ${answer}`;
             }
 
             document.getElementById('quiz-score-label').textContent = `정답: ${state.quizScore}`;
@@ -1647,7 +1846,7 @@
 
         function speakCurrentQuizQuestion(btn) {
             const q = state.quizQuestions[state.quizCurrentIdx];
-            if (q) speakJapanese(q.char, btn);
+            if (q) speakJapanese(curQuizType() === 'word_to_read' ? wordSound(q) : charSound(q), btn);
         }
 
         // =========================================================================
@@ -1667,22 +1866,24 @@
             ctx.scale(dpr, dpr);
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
-            ctx.lineWidth = 10;
+            ctx.lineWidth = isKanjiMode() ? 7 : 10;
             ctx.strokeStyle = '#1E242B';
+        }
+
+        function fillWritingSelect() {
+            const select = document.getElementById('writing-char-select');
+            select.innerHTML = '';
+            curData().forEach((item, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = `${item.char} - ${labelText(item)} [${item.row}]`;
+                select.appendChild(opt);
+            });
         }
 
         function initWritingCanvas() {
             canvas = document.getElementById('writing-canvas');
             ctx = canvas.getContext('2d');
-
-            const select = document.getElementById('writing-char-select');
-            select.innerHTML = '';
-            HIRAGANA_DATA.forEach((item, idx) => {
-                const opt = document.createElement('option');
-                opt.value = idx;
-                opt.textContent = `${item.char} - ${item.hangul} (${item.romaji}) [${item.row}]`;
-                select.appendChild(opt);
-            });
 
             window.addEventListener('resize', resizeWritingCanvas);
             setTimeout(resizeWritingCanvas, 50);
@@ -1739,7 +1940,7 @@
         }
 
         function changeWritingChar(delta) {
-            state.writingIndex = (state.writingIndex + delta + HIRAGANA_DATA.length) % HIRAGANA_DATA.length;
+            state.writingIndex = (state.writingIndex + delta + curData().length) % curData().length;
             updateWritingCharUI();
         }
 
@@ -1747,12 +1948,14 @@
             strokeAnimTimers.forEach(t => clearTimeout(t));
             strokeAnimTimers = [];
 
-            const item = HIRAGANA_DATA[state.writingIndex];
+            const item = curData()[state.writingIndex];
             if (!item) return;
 
             document.getElementById('writing-char-select').value = state.writingIndex;
-            document.getElementById('write-pron-badge').textContent = `${item.hangul} (${item.romaji})`;
-            document.getElementById('write-stroke-info').textContent = `총 ${item.strokes}획 | ${item.guide}`;
+            document.getElementById('write-pron-badge').textContent = labelText(item);
+            document.getElementById('write-stroke-info').textContent = item.cat === 'kanji'
+                ? `총 ${item.strokes}획 | ${[...item.on, ...item.kun].map(([kana]) => kana).join(' · ')}`
+                : `총 ${item.strokes}획 | ${item.guide}`;
 
             const guideOverlay = document.getElementById('canvas-guide-overlay');
             renderStrokeOrderSVG(guideOverlay, item.char, 'w-[86%] h-[86%]', true, null);
@@ -1773,7 +1976,7 @@
         }
 
         function playStrokeGuideAnimation() {
-            const item = HIRAGANA_DATA[state.writingIndex];
+            const item = curData()[state.writingIndex];
             const guideOverlay = document.getElementById('canvas-guide-overlay');
             document.getElementById('toggle-guide-char').checked = true;
             toggleWritingGuide();
@@ -1781,7 +1984,7 @@
             strokeAnimTimers.forEach(t => clearTimeout(t));
             strokeAnimTimers = [];
 
-            const strokes = STROKE_SVG_MAP[item.char];
+            const strokes = getStrokes(item.char);
             if (strokes && strokes.length > 0) {
                 for (let step = 1; step <= strokes.length; step++) {
                     const timer = setTimeout(() => {
@@ -1803,18 +2006,17 @@
         }
 
         function speakWritingChar(btn) {
-            const item = HIRAGANA_DATA[state.writingIndex];
-            if (item) speakJapanese(item.char, btn);
+            const item = curData()[state.writingIndex];
+            if (item) speakJapanese(charSound(item), btn);
         }
 
         // =========================================================================
         // 11. 앱 초기화
         // =========================================================================
         window.addEventListener('DOMContentLoaded', () => {
-            updateGlobalProgress();
-            renderChart();
-            initQuizSetup();
+            loadProgress();
             initWritingCanvas();
+            applyScript();
         });
     </script>
 </body>
